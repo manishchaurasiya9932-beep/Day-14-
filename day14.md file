@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 14 — Job Red Flag Detector | 60-Day Claude AI Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1410;
+    --paper:#F0EDE5;
+    --surface:#1B221C;
+    --surface-2:#252E26;
+    --line:#36413A;
+    --red:#C44536;
+    --amber:#E2A33B;
+    --green:#4F7942;
+    --muted:#8A938A;
+    --mono: 'IBM Plex Mono', monospace;
+    --body: 'IBM Plex Sans', sans-serif;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  body{
+    background: var(--bg);
+    color: var(--paper);
+    font-family: var(--body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* TOP BAR */
+  .top-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .badge{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    border: 1px solid rgba(226,163,59,0.35);
+    background: rgba(226,163,59,0.06);
+    padding: 6px 12px;
+    border-radius: 4px;
+  }
+
+  .day-counter{
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* NARRATIVE */
+  .narrative{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--amber);
+    border-radius: 6px;
+    padding: 22px 26px;
+    margin-bottom: 40px;
+  }
+
+  .narrative .narrative-eyebrow{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 10px;
+  }
+
+  .narrative p{
+    font-size: 14.5px;
+    color: var(--paper);
+    margin-bottom: 8px;
+  }
+
+  .narrative p:last-child{
+    margin-bottom: 0;
+    color: var(--muted);
+  }
+
+  .narrative strong{
+    color: var(--amber);
+    font-weight: 600;
+  }
+
+  /* HERO */
+  .hero{
+    margin-bottom: 32px;
+  }
+
+  .hero-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .hero h1{
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: clamp(24px, 4.5vw, 34px);
+    line-height: 1.3;
+    margin-bottom: 10px;
+  }
+
+  .hero .source-meta{
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* SIGNAL PANEL - SIGNATURE ELEMENT */
+  .signal-panel{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 40px;
+  }
+
+  .signal-panel-title{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .signal-strip{
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  .signal-cell{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .signal-light{
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: 0 0 14px currentColor;
+  }
+
+  .signal-light.red{ background: var(--red); color: var(--red); }
+  .signal-light.amber{ background: var(--amber); color: var(--amber); }
+  .signal-light.green{ background: var(--green); color: var(--green); }
+
+  .signal-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: center;
+    color: var(--paper);
+    line-height: 1.3;
+  }
+
+  .signal-status{
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* OVERALL SCORE STRIP */
+  .score-strip{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .score-strip .score-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .score-strip .score-value{
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 32px;
+    color: var(--red);
+  }
+
+  .score-strip .score-value span{
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* SECTION HEADERS */
+  .section{
+    margin-bottom: 40px;
+  }
+
+  .section-title{
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    color: var(--paper);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* ALERT LOG - RED FLAGS */
+  .alert-log{
+    display: grid;
+    gap: 2px;
+  }
+
+  .alert-row{
+    display: grid;
+    grid-template-columns: 90px 60px 1fr;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .alert-row:not(:last-child){
+    border-bottom: none;
+  }
+
+  .alert-row:first-child{
+    border-radius: 6px 6px 0 0;
+  }
+
+  .alert-row:last-child{
+    border-radius: 0 0 6px 6px;
+  }
+
+  .alert-tag{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 3px;
+    text-align: center;
+  }
+
+  .alert-tag.crit{
+    background: rgba(196,69,54,0.18);
+    color: var(--red);
+    border: 1px solid rgba(196,69,54,0.4);
+  }
+
+  .alert-tag.warn{
+    background: rgba(226,163,59,0.18);
+    color: var(--amber);
+    border: 1px solid rgba(226,163,59,0.4);
+  }
+
+  .alert-sev{
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--paper);
+    text-align: center;
+  }
+
+  .alert-sev .sev-denom{
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .alert-text{
+    font-size: 13.5px;
+    color: var(--paper);
+  }
+
+  /* POSITIVE SIGNALS */
+  .positive-list{
+    display: grid;
+    gap: 2px;
+  }
+
+  .positive-item{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    font-size: 13.5px;
+    color: var(--paper);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .positive-item:first-child{
+    border-radius: 6px 6px 0 0;
+  }
+
+  .positive-item:last-child{
+    border-radius: 0 0 6px 6px;
+  }
+
+  .positive-item:not(:last-child){
+    border-bottom: none;
+  }
+
+  .positive-item .check{
+    color: var(--green);
+    font-family: var(--mono);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* VERDICT BANNER */
+  .verdict-banner{
+    background: var(--amber);
+    color: var(--bg);
+    border-radius: 6px;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .verdict-banner .verdict-text{
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .verdict-banner .verdict-sub{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  /* INTERVIEW QUESTIONS */
+  .question-list{
+    display: grid;
+    gap: 2px;
+  }
+
+  .question-item{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .question-item:first-child{
+    border-radius: 6px 6px 0 0;
+  }
+
+  .question-item:last-child{
+    border-radius: 0 0 6px 6px;
+  }
+
+  .question-item:not(:last-child){
+    border-bottom: none;
+  }
+
+  .question-num{
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--amber);
+  }
+
+  .question-item p{
+    font-size: 13.5px;
+    color: var(--paper);
+    font-style: italic;
+  }
+
+  /* FOOTER */
+  .footer{
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer p{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .footer .signoff{
+    color: var(--red);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px){
+    .signal-strip{
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .alert-row{
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .alert-tag, .alert-sev{
+      justify-self: start;
+      text-align: left;
+    }
+    .score-strip{
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="top-bar">
+    <span class="badge">60-Day Claude AI Challenge</span>
+    <span class="day-counter">DAY 14 / 60</span>
+  </div>
+
+  <div class="narrative">
+    <div class="narrative-eyebrow">The story so far</div>
+    <p>Day 13 built the targeting layer — a pipeline that turns a profile into a ranked shortlist of opportunities.</p>
+    <p>But a ranked shortlist isn't the same as a <strong>safe</strong> shortlist. Some listings carry titles that promise more than the pay backs up.</p>
+    <p>So today's build is a filter that runs before the apply button — scanning a real job post for unrealistic asks, toxic culture signals, and hiring risks.</p>
+  </div>
+
+  <div class="hero">
+    <div class="hero-label">Scanned Listing</div>
+    <h1>Senior Intern — Full Stack Development (Work From Home)</h1>
+    <div class="source-meta">Astute Lex Servicado Pvt. Ltd. · ₹10,000/month · 6 months · Posted via Internshala</div>
+  </div>
+
+  <div class="signal-panel">
+    <div class="signal-panel-title">Category Signal Panel</div>
+    <div class="signal-strip">
+      <div class="signal-cell">
+        <div class="signal-light red"></div>
+        <div class="signal-label">Requirements</div>
+        <div class="signal-status">High</div>
+      </div>
+      <div class="signal-cell">
+        <div class="signal-light amber"></div>
+        <div class="signal-label">Culture</div>
+        <div class="signal-status">Medium</div>
+      </div>
+      <div class="signal-cell">
+        <div class="signal-light green"></div>
+        <div class="signal-label">Remote</div>
+        <div class="signal-status">Low</div>
+      </div>
+      <div class="signal-cell">
+        <div class="signal-light amber"></div>
+        <div class="signal-label">Hiring</div>
+        <div class="signal-status">Medium</div>
+      </div>
+      <div class="signal-cell">
+        <div class="signal-light amber"></div>
+        <div class="signal-label">Company</div>
+        <div class="signal-status">Medium</div>
+      </div>
+    </div>
+    <div class="score-strip">
+      <div class="score-label">Overall Risk Score</div>
+      <div class="score-value">71<span> / 100</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Alert Log — Top Red Flags</div>
+    <div class="alert-log">
+
+      <div class="alert-row">
+        <div class="alert-tag crit">Critical</div>
+        <div class="alert-sev">9<span class="sev-denom">/10</span></div>
+        <div class="alert-text">Title is "Senior Intern" — the role expects leading a team of junior interns, mentoring developers, and owning architecture decisions, all for a flat ₹10,000/month with no senior-level pay.</div>
+      </div>
+
+      <div class="alert-row">
+        <div class="alert-tag crit">Critical</div>
+        <div class="alert-sev">8<span class="sev-denom">/10</span></div>
+        <div class="alert-text">Required skills span full frontend (React, Next.js, Tailwind, accessibility), full backend (Django, FastAPI, ORM, auth), databases, testing, and CI/CD — plus team leadership. An unusually broad combination for one intern hire.</div>
+      </div>
+
+      <div class="alert-row">
+        <div class="alert-tag warn">Warning</div>
+        <div class="alert-sev">7<span class="sev-denom">/10</span></div>
+        <div class="alert-text">"Fast-paced startup environment" combined with "thrives in," "passionate about," and "self-starter" framing — hustle-culture language stacked onto an already excessive scope.</div>
+      </div>
+
+      <div class="alert-row">
+        <div class="alert-tag warn">Warning</div>
+        <div class="alert-sev">6<span class="sev-denom">/10</span></div>
+        <div class="alert-text">Contradictory seniority signal — candidate is asked to architect decisions and mentor others while formally remaining an "intern," with no clarity on actual decision-making authority.</div>
+      </div>
+
+      <div class="alert-row">
+        <div class="alert-tag warn">Warning</div>
+        <div class="alert-sev">5<span class="sev-denom">/10</span></div>
+        <div class="alert-text">"What You'll Gain" lists experience and mentorship but no compensation growth, written offer terms, or path from "Senior Intern" to a paid full-time role.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Positive Signals</div>
+    <div class="positive-list">
+      <div class="positive-item"><span class="check">+</span> Salary is disclosed upfront (₹10,000/month) — several listings in the same search were unpaid with no stipend at all.</div>
+      <div class="positive-item"><span class="check">+</span> Required tech stack, while broad, is coherent and modern (React/Next.js + Django/FastAPI + PostgreSQL) — not a random unrelated skill dump.</div>
+      <div class="positive-item"><span class="check">+</span> Role description is detailed and specific about responsibilities, not vague "wear many hats" language.</div>
+      <div class="positive-item"><span class="check">+</span> "Actively hiring" status with a recent posting suggests a genuinely open role rather than a stale listing.</div>
+    </div>
+  </div>
+
+  <div class="verdict-banner">
+    <div class="verdict-text">⚠️ Apply with Caution</div>
+    <div class="verdict-sub">Final Verdict</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">5 Smart Interview Questions</div>
+    <div class="question-list">
+
+      <div class="question-item">
+        <div class="question-num">01</div>
+        <p>"What does 'Senior Intern' mean here in terms of authority — can I make final architecture decisions, or are they reviewed by someone above me?"</p>
+      </div>
+
+      <div class="question-item">
+        <div class="question-num">02</div>
+        <p>"If I'm mentoring junior interns, who is responsible for their performance outcomes — me, or a full-time manager?"</p>
+      </div>
+
+      <div class="question-item">
+        <div class="question-num">03</div>
+        <p>"Is the ₹10,000/month stipend fixed regardless of the leadership responsibilities, or does it scale if I take on the mentoring role?"</p>
+      </div>
+
+      <div class="question-item">
+        <div class="question-num">04</div>
+        <p>"What happens at the end of the 6 months — is there a formal evaluation for a full-time offer, and what would that role and compensation look like?"</p>
+      </div>
+
+      <div class="question-item">
+        <div class="question-num">05</div>
+        <p>"How is the current dev team structured — how many other interns or full-time engineers would I be working with day to day?"</p>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Job Red Flag Detector — Signal Panel Report</p>
+    <p class="signoff">Day 14 / 60 · Claude AI Challenge</p>
+  </div>
+
+</div>
+
+</body>
+</html>
